@@ -1,0 +1,36 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Your site address, e.g. https://courtline.vercel.app'
+        required: true
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Create the iOS shell
+        env:
+          SITE: ${{ inputs.site_url }}
+        run: |
+          mkdir shell && cd shell && mkdir www
+          echo '<p>Loading</p>' > www/index.html
+          npm init -y >/dev/null
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          node -e 'const u=new URL(process.env.SITE);if(u.protocol!=="https:")throw new Error("Use an https address");require("fs").writeFileSync("capacitor.config.json",JSON.stringify({appId:"com.courtline.app",appName:"Courtline",webDir:"www",backgroundColor:"#08081a",server:{url:u.origin},ios:{contentInset:"never",scrollEnabled:true}}))'
+          npx cap add ios
+          curl -fsSL "${SITE%/}/icon-1024.png" -o icon.png && cp icon.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png || echo "Using default icon"
+          npx cap sync ios
+      - name: Build unsigned app
+        run: |
+          cd shell/ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir Payload && cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/Courtline.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Courtline-IPA
+          path: Courtline.ipa
