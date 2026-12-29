@@ -7,7 +7,7 @@ on:
         required: true
 jobs:
   ipa:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/setup-node@v4
         with:
