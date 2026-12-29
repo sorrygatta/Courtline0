@@ -1,0 +1,5 @@
+{
+  "framework": null,
+  "installCommand": "unzip -oq courtline-source.zip -x vercel.json && npm install",
+  "buildCommand": "node build-vercel.mjs"
+}
